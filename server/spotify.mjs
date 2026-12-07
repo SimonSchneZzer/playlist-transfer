@@ -28,13 +28,15 @@ export function createSpotify({ clientId, clientSecret, redirectUri, fetchImpl =
     return { access: j.access_token, refresh: j.refresh_token, expires: Date.now() + (j.expires_in || 3600) * 1000 };
   }
 
-  async function appToken() {
-    if (app && app.expires - Date.now() > 60e3) return app.access;
-    app = await token({ grant_type: "client_credentials" });
+  let appPending = null;               // gleichzeitige Anfragen teilen sich einen Token-Abruf
+  async function appToken(fresh = false) {
+    if (!fresh && app && app.expires - Date.now() > 60e3) return app.access;
+    appPending ||= token({ grant_type: "client_credentials" }).finally(() => { appPending = null; });
+    app = await appPending;
     return app.access;
   }
 
-  /** Eine API-Anfrage; bei 429 (nicht Kontingent) einmal nach Retry-After (max. 10 s) wiederholen. */
+  /** Eine API-Anfrage; bei 429 (nicht Kontingent) nach Retry-After (max. 10 s), bei 5xx nach 1 s einmal wiederholen. */
   async function call(access, method, path, body, tries = 2) {
     const r = await fetchImpl(API + path, {
       method, headers: { Authorization: `Bearer ${access}`, ...(body ? { "Content-Type": "application/json" } : {}) },
@@ -49,6 +51,7 @@ export function createSpotify({ clientId, clientSecret, redirectUri, fetchImpl =
       if (tries > 1) { await new Promise((res) => setTimeout(res, wait * 1000)); return call(access, method, path, body, tries - 1); }
       throw new SpotifyError("busy", "Zu viele Anfragen", 429);
     }
+    if (r.status >= 500 && tries > 1) { await new Promise((res) => setTimeout(res, 1000)); return call(access, method, path, body, tries - 1); }
     if (r.status === 401) throw new SpotifyError("expired", "Anmeldung abgelaufen", 401);
     if (r.status === 403) throw new SpotifyError("forbidden", j?.error?.message || "Nicht erlaubt", 403);
     if (!r.ok) throw new SpotifyError("api", j?.error?.message || `HTTP ${r.status}`, r.status);
@@ -68,9 +71,14 @@ export function createSpotify({ clientId, clientSecret, redirectUri, fetchImpl =
     const key = `${market}|${limit}|${q}`;
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < CACHE_TTL) return hit.items;
-    const tok = access || await appToken();
     const p = new URLSearchParams({ q, type: "track", limit: String(Math.min(10, limit)), market });
-    const j = await call(tok, "GET", `/search?${p}`);
+    let j;
+    if (access) j = await call(access, "GET", `/search?${p}`);
+    else {
+      // App-Token: abgelehnt (z. B. kurz nach dem Anlegen der App) → einmal frisch holen
+      try { j = await call(await appToken(), "GET", `/search?${p}`); }
+      catch (e) { if (e.code !== "expired") throw e; j = await call(await appToken(true), "GET", `/search?${p}`); }
+    }
     const items = (j.tracks?.items || []).filter(Boolean).map(slim);
     if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
     cache.set(key, { at: Date.now(), items });

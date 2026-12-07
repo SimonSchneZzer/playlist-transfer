@@ -137,6 +137,7 @@ async function pool(items, n, fn) {
 
 function spotifyFail(res, e) {
   if (e instanceof SpotifyError) {
+    if (!["busy", "expired"].includes(e.code)) console.error(`spotify ${e.code} ${e.status || ""}: ${e.message}`);
     if (e.code === "config" || (e.code === "auth" && !e.status)) spotifyWatch.fail(`Spotify lehnt die App ab: ${e.message}. Client-ID/Secret in config.env prüfen.`);
     const status = { quota: 503, busy: 503, expired: 401, forbidden: 403, config: 503 }[e.code] || 502;
     return json(res, status, { error: `spotify-${e.code}` });
