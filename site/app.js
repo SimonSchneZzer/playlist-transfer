@@ -39,7 +39,7 @@ function banner(text, kind = "info", actions = []) {
     act.innerHTML = "";
     for (const a of actions) {
       const b = document.createElement(a.href ? "a" : "button");
-      b.className = a.primary ? "primary" : "ghost"; b.textContent = a.label;
+      b.className = a.primary ? "big spot" : "chip"; b.textContent = a.label;
       if (a.href) b.href = a.href; else { b.type = "button"; b.onclick = a.onClick; }
       act.appendChild(b);
     }
@@ -150,28 +150,15 @@ function loginFeedback() {
   const v = p.get("login");
   if (!v) return;
   history.replaceState(null, "", location.pathname);
-  if (v === "ok") { banner(tr("Mit Spotify verbunden."), "ok"); setTimeout(() => banner(""), 4000); }
-  else if (v === "not-allowed") banner(tr("Dein Spotify-Konto ist noch nicht freigeschaltet. Spotify erlaubt kleinen Apps nur <b>5 freigeschaltete Konten</b> – der Abgleich geht trotzdem, nur das Anlegen nicht."), "warn",
-    [{ label: tr("Zugang anfragen"), primary: true, onClick: () => openFeedback("access") }]);
+  if (v === "ok") { banner(tr("Verbunden."), "ok"); setTimeout(() => banner(""), 3000); }
+  else if (v === "not-allowed") banner(tr("Dein Konto ist noch nicht freigeschaltet. <b>Links kopieren</b> geht trotzdem."), "warn",
+    [{ label: tr("Zugang anfragen"), primary: true, onClick: () => openFeedback("access") }, { label: tr("Wie kopieren?"), onClick: () => openTut("copy") }]);
   else if (v === "cancelled") banner(tr("Anmeldung abgebrochen."), "info");
   else if (v === "unconfigured") banner(tr(ERR["spotify-unconfigured"]), "warn");
   else banner(tr("Die Anmeldung bei Spotify hat nicht geklappt. Bitte noch einmal versuchen."), "warn", [{ label: tr("Noch einmal"), href: "login" }]);
 }
 
 /* ------------------------------------------------------------------ Schritt 1: Quelle */
-const panes = $("panes");
-function setPane(name) {
-  const cur = panes.querySelector(".pane.on"), next = panes.querySelector(`[data-pane="${name}"]`);
-  if (cur === next) return;
-  panes.style.height = `${cur.offsetHeight}px`;
-  cur.classList.remove("on"); next.classList.add("on");
-  requestAnimationFrame(() => { panes.style.height = `${next.offsetHeight}px`; });
-  panes.addEventListener("transitionend", function h(e) { if (e.propertyName === "height") { panes.style.height = ""; panes.removeEventListener("transitionend", h); } });
-  if (reduce()) panes.style.height = "";
-  srcMsg("");
-}
-$("srcSeg").querySelectorAll("button").forEach((b) => (b.onclick = () => { setSeg($("srcSeg"), b); setPane(b.dataset.src); }));
-
 $("linkForm").onsubmit = async (e) => {
   e.preventDefault();
   const url = $("linkInput").value.trim();
@@ -195,18 +182,17 @@ async function readFile(file) {
   } catch { srcMsg(tr("Diese Datei kann ich nicht lesen. Bitte in der Musik-App als XML oder Text exportieren.")); }
 }
 $("fileInput").onchange = (e) => readFile(e.target.files[0]);
-const drop = $("drop");
-["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
-["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove("over")));
-drop.addEventListener("drop", (e) => { e.preventDefault(); readFile(e.dataTransfer.files[0]); });
-
-$("whyOne").onclick = () => openDlg($("whyDlg"));
-$("howExport").onclick = () => openDlg($("howDlg"));
-$("truncFile").onclick = () => {
-  const b = $("srcSeg").querySelector('[data-src="file"]');
-  setSeg($("srcSeg"), b); setPane("file");
-  $("sourceCard").scrollIntoView({ behavior: reduce() ? "auto" : "smooth", block: "start" });
-};
+// Datei irgendwo auf die Seite ziehen → Einlese-Fläche leuchtet grün
+let dragDepth = 0;
+const stage = $("sourceCard");
+addEventListener("dragenter", (e) => { if (e.dataTransfer?.types?.includes("Files")) { dragDepth++; stage.classList.add("over"); } });
+addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; stage.classList.remove("over"); } });
+addEventListener("dragover", (e) => e.preventDefault());
+addEventListener("drop", (e) => {
+  e.preventDefault(); dragDepth = 0; stage.classList.remove("over");
+  if (e.dataTransfer?.files?.[0]) { if (S) $("restart").click(); readFile(e.dataTransfer.files[0]); }
+});
+$("truncFile").onclick = () => $("fileInput").click();
 
 /* ------------------------------------------------------------------ Schritt 2: Prüfen */
 function start(pl) {
@@ -227,7 +213,7 @@ function renderHead() {
   const src = pl.source === "file" ? tr("aus Datei") : pl.curator ? tr("von {c}", { c: pl.curator }) : "Apple Music";
   $("plSub").textContent = `${tr("{n} Titel", { n: pl.tracks.length.toLocaleString(LOC) })} · ${src}`;
   const cut = pl.total > pl.tracks.length;
-  if (cut) $("truncText").textContent = tr("Apple gibt per Link nur die ersten {n} von {t} Titeln heraus. Für alle Titel: die Playlist in der Musik-App als Datei exportieren und hier einlesen.",
+  if (cut) $("truncText").textContent = tr("Nur {n} von {t} Titeln – mehr gibt Apple per Link nicht her. Für alle: Datei.",
     { n: pl.tracks.length, t: pl.total.toLocaleString(LOC) });
   showWrap($("truncMsg"), cut);
 }
@@ -245,7 +231,7 @@ function rowHtml(i) {
   const right = !r ? `<span class="none">${esc(tr("Wird gesucht …"))}</span>`
     : p ? `<button type="button" class="pick" data-pick="${i}" aria-label="${esc(tr("Anderen Treffer wählen"))}"><span class="thumb" style="${p.image ? `background-image:url('${esc(p.image)}')` : ""}"></span>
         <span class="tt"><div class="t1">${esc(p.name)}</div><div class="t2">${esc(p.artists.join(", "))} · ${esc(p.album)} · ${fmtDur(p.durationMs)}</div></span></button>`
-    : `<button type="button" class="pick" data-pick="${i}"><span class="none">${esc(tr("Nichts gefunden – selbst suchen"))}</span></button>`;
+    : `<button type="button" class="pick" data-pick="${i}"><span class="none"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg>${esc(tr("Selbst suchen"))}</span></button>`;
   return `<input type="checkbox" data-on="${i}" ${isOn(r) ? "checked" : ""} ${p ? "" : "disabled"} aria-label="${esc(tr("Übertragen"))}">
     <span class="idx">${i + 1}</span>
     <div class="side apple"><div class="tt"><div class="t1">${esc(t.title)}</div><div class="t2">${esc(t.artist)}${t.album ? " · " + esc(t.album) : ""}${t.durationMs ? " · " + fmtDur(t.durationMs) : ""}</div></div></div>
@@ -308,7 +294,7 @@ function render(anim) {
 
 function progress(done, total) {
   $("progFill").style.transform = `scaleX(${total ? done / total : 0})`;
-  $("progText").textContent = tr("Suche auf Spotify … {n} von {t}", { n: done.toLocaleString(LOC), t: total.toLocaleString(LOC) });
+  $("progText").textContent = `${done.toLocaleString(LOC)} / ${total.toLocaleString(LOC)}`;
 }
 
 async function runMatch() {
@@ -429,14 +415,14 @@ $("pickSkip").onclick = () => {
 /* ------------------------------------------------------------------ Schritt 3: Übertragen */
 function updateSend() {
   if (!S) return;
-  const c = counts(), btn = $("createBtn");
-  if (!me.configured) { btn.textContent = tr("Spotify noch nicht eingerichtet"); btn.disabled = true; }
-  else if (!me.user) { btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px"><use href="#i-spotify"/></svg>${esc(tr("Mit Spotify verbinden"))}`; btn.disabled = false; }
-  else { btn.textContent = tr("{n} Titel übertragen", { n: c.on.toLocaleString(LOC) }); btn.disabled = !c.on; }
-  btn.classList.toggle("spotify-btn", !me.user && me.configured);
-  const miss = c.all - c.on;
-  $("sendNote").textContent = (me.user ? tr("Wird als private Playlist in deinem Konto „{u}“ angelegt.", { u: me.user.name }) : tr("Spotify erlaubt das Anlegen nur für freigeschaltete Konten (höchstens 5)."))
-    + (miss ? " " + tr("{n} Titel bleiben weg.", { n: miss.toLocaleString(LOC) }) : "");
+  const c = counts(), btn = $("createBtn"), n = c.on.toLocaleString(LOC);
+  const spot = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spotify"/></svg>';
+  if (!me.configured) { btn.innerHTML = spot + esc(tr("Spotify fehlt")); btn.disabled = true; }
+  else if (!me.user) { btn.innerHTML = spot + esc(tr("Verbinden & anlegen")); btn.disabled = false; }
+  else { btn.innerHTML = spot + esc(tr("{n} Titel anlegen", { n })); btn.disabled = !c.on; }
+  $("copyLabel").textContent = tr("{n} Links kopieren", { n });
+  $("copyBtn").disabled = !c.on;
+  $("sendNote").textContent = me.user ? tr("Privat in „{u}“", { u: me.user.name }) : "";
 }
 $("createBtn").onclick = async () => {
   if (!me.user) { save(); location.href = "login"; return; }
@@ -457,20 +443,136 @@ $("createBtn").onclick = async () => {
 };
 function showDone(d) {
   $("doneTitle").textContent = tr("„{p}“ ist in Spotify", { p: d.name });
-  $("doneSub").textContent = tr("{n} Titel übertragen.", { n: d.count.toLocaleString(LOC) });
+  $("doneSub").textContent = tr("{n} Titel · privat", { n: d.count.toLocaleString(LOC) });
   $("doneLink").href = d.url;
   reveal($("doneBox"));
   $("sendRow").hidden = true; $("sendNote").hidden = true;
   if (d.missing.length) {
-    $("missingTitle").textContent = tr("Nicht übertragen ({n})", { n: d.missing.length });
+    $("missingTitle").textContent = tr("{n} fehlen", { n: d.missing.length });
     $("missingList").innerHTML = d.missing.map((m) => `<li>${esc(m)}</li>`).join("");
     reveal($("missingBox"));
   }
 }
+/** Weg ohne Anmeldung: Spotify-Links kopieren, in der Spotify-Desktop-App in eine Playlist einfügen (⌘V / Strg+V). */
+$("copyBtn").onclick = async () => {
+  const links = S.pl.tracks.map((t, i) => S.res[i]).filter(isOn).map((r) => `https://open.spotify.com/track/${pickOf(r).id}`);
+  if (!links.length) return;
+  try { await navigator.clipboard.writeText(links.join("\n")); }
+  catch { banner(esc(tr("Kopieren hat nicht geklappt – bitte noch einmal.")), "warn"); return; }
+  const lbl = $("copyLabel");
+  lbl.textContent = tr("{n} Links kopiert", { n: links.length.toLocaleString(LOC) });
+  $("copyBtn").classList.add("copied");
+  setTimeout(() => { $("copyBtn").classList.remove("copied"); updateSend(); }, 2600);
+  // Beim ersten Mal gleich zeigen, wie es weitergeht (ab Schritt 2: Spotify-App öffnen)
+  try { if (!localStorage.getItem("pt-copy-tut")) { localStorage.setItem("pt-copy-tut", "1"); openTut("copy", 1); } } catch {}
+};
 $("plTitle").addEventListener("input", (e) => { if (S) { S.title = e.target.value; save(); } });
 $("copyMissing").onclick = async () => {
-  try { await navigator.clipboard.writeText(S.done.missing.join("\n")); $("copyMissing").textContent = tr("Kopiert"); } catch {}
+  try { await navigator.clipboard.writeText(S.done.missing.join("\n")); $("copyMissing").querySelector("span").textContent = tr("Kopiert"); } catch {}
 };
+
+/* ------------------------------------------------------------------ Tutorials: kurze Bild-Folien statt Text auf der Seite */
+// Jede Folie: Illustration (reines HTML/CSS, Animation startet beim Zeigen, einmal) + ein Satz (+ optional klein darunter).
+const I = (id) => `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#${id}"/></svg>`;
+const ART = {
+  phone: `<div class="ph"><span class="dots"><b></b><b></b><b></b></span><div class="cv"></div><i></i><i class="s"></i><i></i><i></i></div>`,
+  share: () => `<div class="ph" style="opacity:.5"><div class="cv"></div><i></i><i class="s"></i></div>
+    <div class="sheet"><span>${esc(tr("Teilen …"))}</span><span class="hl">${I("i-copy")}${esc(tr("Link kopieren"))}</span><span>AirDrop</span></div>`,
+  paste: `<div class="fake-in"><span class="txt">music.apple.com/at/playlist/…</span><span class="g">${I("i-arrow")}</span></div>`,
+  hundred: () => `<div class="badge100">100<small>${esc(tr("Titel per Link"))}</small></div>`,
+  macSelect: `<div class="win"><span class="bar3"><b></b><b></b><b></b></span><div class="sb"><i></i><i></i><i class="sel"></i><i></i></div><div class="main"><i></i><i></i><i></i><i></i></div></div>`,
+  macMenu: () => `<div class="win"><span class="bar3"><b></b><b></b><b></b></span><div class="sb"><i></i><i class="sel"></i></div><div class="main"></div>
+    <div class="menu"><span>${esc(tr("Ablage"))} › ${esc(tr("Mediathek"))}</span><span>${esc(tr("Mediathek importieren …"))}</span><span class="hl">${esc(tr("Playlist exportieren …"))}</span></div></div>`,
+  xml: `<div class="filecard">XML</div>`,
+  copyBtn: () => `<span class="fake-btn ghost">${I("i-copy")}${esc(tr("Links kopieren"))}</span>`,
+  spotNew: `<div class="win"><span class="bar3"><b></b><b></b><b></b></span><div class="sb spot"><i class="sel"></i><i></i><i></i></div><div class="main"><i style="width:50%;height:14px;background:var(--spot)"></i><i></i></div></div>`,
+  keys: () => `<div class="keys"><span class="key">${navigator.platform?.startsWith("Mac") || /Mac/.test(navigator.userAgent) ? "⌘" : "Strg"}</span><span class="plus">+</span><span class="key">V</span></div>`,
+  filled: `<div class="win"><span class="bar3"><b></b><b></b><b></b></span><div class="sb spot"><i class="sel"></i><i></i></div><div class="main"></div><div class="tracks"><i></i><i></i><i></i><i></i><i></i></div></div>`,
+  login: () => `<span class="fake-btn">${I("i-spotify")}${esc(tr("Verbinden"))}</span>`,
+  seats: `<div class="seats"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></div>`,
+  yours: `<div class="lock"><div class="plc">${I("i-logo")}</div></div>`,
+  why: `<div class="flows"><div class="flow"><span class="a">Apple</span><svg class="ok" viewBox="0 0 70 28"><path d="M4 14h56M50 5l10 9-10 9"/></svg><span class="s">Spotify</span></div>
+    <div class="flow"><span class="s">Spotify</span><svg class="no" viewBox="0 0 70 28"><path d="M4 14h56M50 5l10 9-10 9"/><path class="cross" d="M28 4l14 20M42 4L28 24"/></svg><span class="a">Apple</span></div></div>`,
+  marks: () => `<div class="marks">
+    <div><span class="st sure">${I("i-check")}</span>${esc(tr("sicher"))}</div>
+    <div><span class="st review">${I("i-question")}</span>${esc(tr("bitte prüfen"))}</div>
+    <div><span class="st missing">${I("i-x")}</span>${esc(tr("nicht gefunden"))}</div></div>`,
+  tap: () => `<div class="row" style="width:88%;background:var(--card2);grid-template-columns:minmax(0,1fr) 28px"><div class="side"><span class="thumb" style="background:var(--spot)"></span>
+    <span class="tt"><div class="t1">${esc(tr("Antippen"))}</div><div class="t2">${esc(tr("→ anderen Treffer wählen"))}</div></span></div><span class="st review">${I("i-question")}</span></div>`,
+};
+const TUT = {
+  intro: { t: "So geht's", s: [
+    { a: "paste", p: "Link einfügen – oder Datei.", m: "Aus der Musik-App, am Handy oder am Mac." },
+    { a: "marks", p: "Treffer prüfen.", m: "Unsichere antippen und den richtigen wählen." },
+    { a: "copyBtn", p: "Ab in dein Spotify.", m: "Mit Anmeldung direkt – oder Links kopieren und einfügen." } ] },
+  link: { t: "Link holen", s: [
+    { a: "phone", p: "Playlist in der Musik-App öffnen." },
+    { a: "share", p: "••• → Teilen → Link kopieren.", m: "Geteilte Playlists sind öffentlich – nur dann klappt's." },
+    { a: "paste", p: "Hier einfügen, Pfeil drücken." },
+    { a: "hundred", p: "Mehr als 100 Titel?", m: "Apple zeigt per Link nur 100. Dann die Datei nehmen.", act: { label: "So geht die Datei", tut: "file" } } ] },
+  file: { t: "Datei exportieren", s: [
+    { a: "macSelect", p: "Musik-App am Mac: Playlist anklicken.", m: "Unter Windows: iTunes." },
+    { a: "macMenu", p: "Ablage › Mediathek › Playlist exportieren …" },
+    { a: "xml", p: "Als XML sichern und hierher ziehen.", m: "Bleibt auf deinem Gerät. Am iPhone gibt's keinen Export." } ] },
+  review: { t: "Die Zeichen", s: [
+    { a: "marks", p: "✓ passt · ? lieber prüfen · ✕ fehlt.", m: "Live-, Remix- oder Akustik-Fassungen landen bei ?." },
+    { a: "tap", p: "Treffer antippen, um zu tauschen.", m: "Oder selbst suchen. Häkchen weg = Titel weglassen." } ] },
+  create: { t: "Direkt anlegen", s: [
+    { a: "login", p: "Mit Spotify verbinden.", m: "Die Playlist landet in deinem Konto – nicht bei mir." },
+    { a: "seats", p: "Spotify erlaubt nur 5 freigeschaltete Konten.", m: "Nicht dabei? Zugang anfragen – oder Links kopieren.", act: { label: "Zugang anfragen", fb: "access" } },
+    { a: "yours", p: "Fertig: privat in deinem Spotify." } ] },
+  copy: { t: "Links einfügen", s: [
+    { a: "copyBtn", p: "Links kopieren.", m: "Geht ohne Anmeldung." },
+    { a: "spotNew", p: "Spotify-App am Computer: neue Playlist.", m: "Am Handy geht Einfügen leider nicht." },
+    { a: "keys", p: "In die Playlist klicken, einfügen." },
+    { a: "filled", p: "Alle Titel sind drin." } ] },
+  why: { t: "Nur in diese Richtung", s: [
+    { a: "why", p: "Spotify lässt Playlists anlegen – Apple nur gegen Bezahlung.", m: "Apples Entwickler-Zugang (MusicKit) kostet. Kommt vielleicht später." } ] },
+};
+let tut = null, tutIdx = 0;
+function openTut(id, at = 0) {
+  const T = TUT[id]; if (!T) return;
+  tut = T;
+  $("tutTitle").textContent = tr(T.t);
+  $("tutTrack").innerHTML = T.s.map((x, i) => {
+    const art = typeof ART[x.a] === "function" ? ART[x.a]() : ART[x.a];
+    const act = x.act ? `<div class="slide-act"><button type="button" class="chip" data-act="${i}">${esc(tr(x.act.label))}</button></div>` : "";
+    return `<div class="slide" aria-hidden="true"><div class="art">${art}</div><p>${esc(tr(x.p))}${x.m ? `<small>${esc(tr(x.m))}</small>` : ""}</p>${act}</div>`;
+  }).join("");
+  $("tutDots").innerHTML = T.s.length > 1 ? T.s.map((_, i) => `<i data-i="${i}"></i>`).join("") : "";
+  $("tutTrack").style.transition = "none";
+  openDlg($("tutDlg"));
+  goTut(at, false);
+  requestAnimationFrame(() => requestAnimationFrame(() => ($("tutTrack").style.transition = "")));
+}
+function goTut(i, animate = true) {
+  const n = tut.s.length, slides = $("tutTrack").children, view = $("tutView");
+  tutIdx = Math.max(0, Math.min(n - 1, i));
+  if (animate && !reduce()) { view.style.height = `${view.offsetHeight}px`; }
+  [...slides].forEach((el, k) => { el.classList.toggle("on", k === tutIdx); el.setAttribute("aria-hidden", k !== tutIdx); });
+  $("tutTrack").style.transform = `translateX(${-100 * tutIdx}%)`;
+  $("tutDots").querySelectorAll("i").forEach((d, k) => d.classList.toggle("on", k === tutIdx));
+  $("tutPrev").disabled = tutIdx === 0;
+  $("tutNextLabel").textContent = tr(tutIdx === n - 1 ? "Fertig" : "Weiter");
+  const h = slides[tutIdx].offsetHeight;
+  if (animate && !reduce()) requestAnimationFrame(() => { view.style.height = `${h}px`; });
+  else view.style.height = `${h}px`;
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-tut]"); if (b) { e.preventDefault(); openTut(b.dataset.tut); } });
+$("tutNext").onclick = () => (tutIdx >= tut.s.length - 1 ? closeDlg($("tutDlg")) : goTut(tutIdx + 1));
+$("tutPrev").onclick = () => goTut(tutIdx - 1);
+$("tutDots").addEventListener("click", (e) => { const d = e.target.closest("[data-i]"); if (d) goTut(Number(d.dataset.i)); });
+$("tutTrack").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = tut.s[Number(b.dataset.act)].act;
+  closeDlg($("tutDlg"));
+  setTimeout(() => (a.fb ? openFeedback(a.fb) : openTut(a.tut)), reduce() ? 0 : 260);
+});
+$("tutDlg").addEventListener("keydown", (e) => { if (e.key === "ArrowRight") goTut(tutIdx + 1); if (e.key === "ArrowLeft") goTut(tutIdx - 1); });
+// Wischen am Handy
+let tx = null;
+$("tutView").addEventListener("touchstart", (e) => (tx = e.touches[0].clientX), { passive: true });
+$("tutView").addEventListener("touchend", (e) => { if (tx == null) return; const d = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(d) > 40) goTut(tutIdx + (d < 0 ? 1 : -1)); });
 
 /* ------------------------------------------------------------------ Fehler melden / Idee / Zugang (Web3Forms, wie im Vorleser) */
 // Formulardaten statt JSON: „einfache“ CORS-Anfrage ohne Preflight (den blockt Web3Forms). Der Key darf im Code stehen –
@@ -498,7 +600,7 @@ function fbSetKind(kind) {
   setSeg($("fbKind"), $("fbKind").querySelector(`[data-kind="${kind}"]`));
   $("fbTitle").textContent = tr(k.title);
   $("fbMsg").placeholder = tr(k.ph);
-  $("fbMailLabel").textContent = tr(kind === "access" ? "E-Mail-Adresse deines Spotify-Kontos (nötig zum Freischalten)" : "Deine E-Mail (optional, nur wenn du eine Antwort möchtest)");
+  $("fbMail").placeholder = tr(kind === "access" ? "E-Mail deines Spotify-Kontos" : "E-Mail (optional, für eine Antwort)");
 }
 function fbCheckLimit() {
   const r = fbRecent(), d = $("fbDlg");

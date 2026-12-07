@@ -21,10 +21,14 @@ dann auch Apple-API statt Seiten-Lesen (ISRC, >100 Titel).
   (lokal `http://127.0.0.1:8787/callback`). Suche ohne Anmeldung über App-Token, pro IP 600 Titel/h, gesamt 4000/h.
 - **Datenschutz:** Tokens nur im Speicher (2 h Leerlauf), Cookies `pt_sid`/`pt_oauth` (HttpOnly), Zustand im sessionStorage,
   Zähler ohne Inhalte. Neue Datenerhebung → `/legal` im Portfolio (Abschnitt „Playlist Transfer“) mitziehen.
-- **UI:** wie Surebet (Petrol/Gold, hell/dunkel nach System, Farben nur über `:root`). Bewegung einmal, nichts springt,
-  Dialoge weich auf/zu (`openDlg`/`closeDlg`), reduced-motion. Sprache nach System: Deutsch im Code, Englisch in `site/i18n.js`.
-  Optik mit Playwright WebKit prüfen (hell/dunkel, de/en, 390 px) – Spotify dafür im Scratchpad per `node --import` attrappen,
-  nie im Repo.
+- **UI (Simon 07.12.2026):** immer schwarz (keine helle Variante), Neon-Pink = Apple, Neon-Grün = Spotify, große plakative
+  Schrift, **so wenig Text wie möglich** – Erklärungen nur auf Anfrage über „?“-Knöpfe, die ein **Bild-Tutorial** öffnen
+  (`TUT`/`ART` in `app.js`, Folien gleiten, Illustration in reinem CSS animiert einmal). Neue Funktion → eigenes Tutorial.
+  Farben nur über `:root`. Bewegung einmal, nichts springt, Dialoge weich auf/zu (`openDlg`/`closeDlg`), reduced-motion.
+  Sprache nach System: Deutsch im Code, Englisch in `site/i18n.js` (Test findet Lücken, auch in TUT).
+  Optik mit Playwright WebKit prüfen (de/en, 1280 + 390 px) – Spotify dafür im Scratchpad per `node --import` attrappen, nie im Repo.
+- **Zwei Wege nach Spotify:** freigeschaltete Konten legen per Anmeldung direkt an (in IHREM Konto); alle anderen
+  „Links kopieren“ → Spotify-Desktop-App, leere Playlist, ⌘V/Strg+V (am Handy geht Einfügen nicht).
 - **Server:** Klon `~/playlist-transfer/repo`, Laufzeit `~/playlist-transfer/{app,data,config.env}`, `ops/deploy.sh` (Auto-Deploy).
   Schlüssel nur in `config.env`. Dashboard `#/playlist`, Tests in `checks.py` (Seite, Apple-Link, Spotify-Suche).
 - Tests: `npm test` (Parser, Abgleich, Datei-Import, fehlende Übersetzungen). Lokal: `.env` aus `.env.example`, `npm start`.
