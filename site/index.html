@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playlist-Transfer · Apple Music → Spotify</title>
+<meta name="description" content="Apple-Music-Playlist per Link oder Datei einlesen, Treffer auf Spotify prüfen und als private Spotify-Playlist anlegen.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><use href="#i-logo"/></svg></div>
+      <div>
+        <h1>Playlist-Transfer</h1>
+        <div class="route"><span class="svc apple">Apple Music</span><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg><span class="svc spotify">Spotify</span>
+          <button type="button" class="linkish small" id="whyOne" data-t="Warum nur in diese Richtung?">Warum nur in diese Richtung?</button></div>
+      </div>
+    </div>
+    <div class="account" id="account">
+      <a class="primary spotify-btn" id="loginBtn" href="login" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spotify"/></svg><span data-t="Mit Spotify verbinden">Mit Spotify verbinden</span></a>
+      <div class="me" id="me" hidden><span class="dot"></span><span id="meName"></span><button type="button" class="ghost small-btn" id="logoutBtn" data-t="Abmelden">Abmelden</button></div>
+    </div>
+  </header>
+
+  <ol class="steps" id="steps" aria-label="Schritte">
+    <li data-step="1" class="on"><span class="num">1</span><span data-t="Einlesen">Einlesen</span></li>
+    <li data-step="2"><span class="num">2</span><span data-t="Prüfen">Prüfen</span></li>
+    <li data-step="3"><span class="num">3</span><span data-t="Übertragen">Übertragen</span></li>
+    <span class="steps-bar" aria-hidden="true"><span id="stepsFill"></span></span>
+  </ol>
+
+  <div class="banner-wrap" id="loginBanner"><div><div class="banner" id="loginBannerBox"><p id="loginBannerText"></p><div class="banner-actions" id="loginBannerActions"></div></div></div></div>
+
+  <!-- Schritt 1: Quelle -->
+  <section class="card" id="sourceCard">
+    <div class="card-head">
+      <h2 data-t="Apple-Music-Playlist einlesen">Apple-Music-Playlist einlesen</h2>
+      <div class="seg" id="srcSeg" role="tablist" aria-label="Quelle">
+        <span class="seg-pill" aria-hidden="true"></span>
+        <button type="button" role="tab" data-src="link" class="on" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-link"/></svg><span data-t="Link">Link</span></button>
+        <button type="button" role="tab" data-src="file" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span data-t="Datei">Datei</span></button>
+      </div>
+    </div>
+    <div class="panes" id="panes">
+      <div class="pane on" data-pane="link">
+        <form id="linkForm" class="linkrow" novalidate>
+          <input id="linkInput" type="url" inputmode="url" autocomplete="off" spellcheck="false"
+            placeholder="https://music.apple.com/at/playlist/…" aria-label="Link zur Apple-Music-Playlist">
+          <button type="submit" class="primary" id="linkBtn"><span data-t="Einlesen">Einlesen</span></button>
+        </form>
+        <p class="muted small" data-t-html="linkhint">In der Musik-App: Playlist öffnen → <b>Teilen</b> → <b>Link kopieren</b>. Die Playlist muss öffentlich geteilt sein. Per Link liest Apple höchstens <b>100 Titel</b> aus – für längere Playlists nimm die Datei.</p>
+      </div>
+      <div class="pane" data-pane="file">
+        <label class="drop" id="drop">
+          <input id="fileInput" type="file" accept=".xml,.txt,.m3u,.m3u8,text/xml,text/plain,audio/x-mpegurl">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-upload"/></svg>
+          <span><b data-t="Datei auswählen">Datei auswählen</b> <span class="muted" data-t="oder hierher ziehen">oder hierher ziehen</span></span>
+          <span class="muted small" data-t="XML, Text oder M3U aus der Musik-App · bleibt auf deinem Gerät">XML, Text oder M3U aus der Musik-App · bleibt auf deinem Gerät</span>
+        </label>
+        <p class="muted small"><button type="button" class="linkish" id="howExport" data-t="So exportierst du eine Playlist">So exportierst du eine Playlist</button></p>
+      </div>
+    </div>
+    <div class="msg-wrap" id="srcMsg"><div><p class="msg" id="srcMsgText" role="alert"></p></div></div>
+  </section>
+
+  <!-- Schritt 2: Prüfen -->
+  <section class="card reveal" id="reviewCard" hidden>
+    <div class="pl-head">
+      <div class="cover" id="plCover" aria-hidden="true"></div>
+      <div class="pl-meta">
+        <div class="pl-name" id="plName"></div>
+        <div class="muted" id="plSub"></div>
+      </div>
+      <button type="button" class="ghost" id="restart" data-t="Andere Playlist">Andere Playlist</button>
+    </div>
+    <div class="msg-wrap" id="truncMsg"><div><div class="msg warn"><p id="truncText"></p>
+      <div class="msg-actions"><button type="button" class="ghost" id="truncFile" data-t="Datei nehmen">Datei nehmen</button></div></div></div></div>
+
+    <div class="progress" id="progress" aria-live="polite">
+      <div class="bar"><span id="progFill"></span></div>
+      <div class="muted small" id="progText"></div>
+    </div>
+
+    <div class="list-tools" id="listTools">
+      <div class="seg filters" id="filters" role="group" aria-label="Filter">
+        <span class="seg-pill" aria-hidden="true"></span>
+        <button type="button" data-f="all" class="on" data-tip="Alle Titel"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-list"/></svg><span id="nAll">0</span></button>
+        <button type="button" data-f="sure" data-tip="Sicher gefunden"><svg viewBox="0 0 24 24" class="c-ok" aria-hidden="true"><use href="#i-check"/></svg><span id="nSure">0</span></button>
+        <button type="button" data-f="review" data-tip="Bitte prüfen – Treffer unsicher"><svg viewBox="0 0 24 24" class="c-warn" aria-hidden="true"><use href="#i-question"/></svg><span id="nReview">0</span></button>
+        <button type="button" data-f="missing" data-tip="Nicht gefunden"><svg viewBox="0 0 24 24" class="c-bad" aria-hidden="true"><use href="#i-x"/></svg><span id="nMissing">0</span></button>
+      </div>
+      <span class="muted small" id="selCount"></span>
+    </div>
+    <div class="rows" id="rows" role="list"></div>
+    <div class="empty" id="emptyFilter" hidden data-t="Keine Titel in dieser Ansicht.">Keine Titel in dieser Ansicht.</div>
+  </section>
+
+  <!-- Schritt 3: Übertragen -->
+  <section class="card reveal" id="sendCard" hidden>
+    <h2 class="flush" data-t="Als Spotify-Playlist anlegen">Als Spotify-Playlist anlegen</h2>
+    <div class="send-row" id="sendRow">
+      <label class="field"><span class="muted small" data-t="Name der neuen Playlist">Name der neuen Playlist</span>
+        <input id="plTitle" maxlength="100" autocomplete="off"></label>
+      <button type="button" class="primary big" id="createBtn"></button>
+    </div>
+    <p class="muted small" id="sendNote"></p>
+    <div class="done reveal" id="doneBox" hidden>
+      <svg class="done-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4 4L19 7"/></svg>
+      <div class="done-text"><b id="doneTitle"></b><span class="muted" id="doneSub"></span></div>
+      <a class="primary spotify-btn" id="doneLink" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-spotify"/></svg><span data-t="In Spotify öffnen">In Spotify öffnen</span></a>
+    </div>
+    <div class="missing-box reveal" id="missingBox" hidden>
+      <div class="missing-head"><b id="missingTitle"></b><button type="button" class="ghost small-btn" id="copyMissing" data-t="Liste kopieren">Liste kopieren</button></div>
+      <ol id="missingList"></ol>
+    </div>
+  </section>
+
+  <footer class="muted small">
+    <span data-t-html="footnote">Nur Titel, Künstler, Album und Dauer gehen zur Suche an Spotify. Keine Datenbank, keine Konten bei mir.</span>
+    <span class="foot-links"><button type="button" class="linkish" data-feedback="bug" data-t="Fehler melden">Fehler melden</button> ·
+      <button type="button" class="linkish" data-feedback="idea" data-t="Idee vorschlagen">Idee vorschlagen</button> ·
+      <a href="/legal" data-t="Datenschutz">Datenschutz</a> · <a href="/" data-t="Simon Schnetzer">Simon Schnetzer</a> · <span id="version"></span></span>
+  </footer>
+</div>
+
+<!-- Warum nur Apple → Spotify -->
+<dialog id="whyDlg" aria-labelledby="whyTitle">
+  <div class="dlg-head"><h3 id="whyTitle" data-t="Warum nur Apple Music → Spotify?">Warum nur Apple Music → Spotify?</h3>
+    <button type="button" class="close" data-close aria-label="Schließen"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></button></div>
+  <div class="why-flow" aria-hidden="true">
+    <div class="why-node ok"><span class="svc apple">Apple Music</span><small data-t="lesen: öffentlicher Link">lesen: öffentlicher Link</small></div>
+    <svg class="why-arrow ok" viewBox="0 0 60 24"><path d="M4 12h48M44 5l8 7-8 7"/></svg>
+    <div class="why-node ok"><span class="svc spotify">Spotify</span><small data-t="schreiben: offizielle API">schreiben: offizielle API</small></div>
+  </div>
+  <div class="why-flow back" aria-hidden="true">
+    <div class="why-node"><span class="svc spotify">Spotify</span></div>
+    <svg class="why-arrow no" viewBox="0 0 60 24"><path d="M4 12h48M44 5l8 7-8 7"/><path class="cross" d="M24 4l12 16M36 4L24 20"/></svg>
+    <div class="why-node no"><span class="svc apple">Apple Music</span><small data-t="schreiben: nur mit Bezahl-Zugang">schreiben: nur mit Bezahl-Zugang</small></div>
+  </div>
+  <p data-t-html="whytext">Eine Playlist in Apple Music <b>anlegen</b> kann eine Web-App nur über Apples Entwickler-Schnittstelle (MusicKit) – und die gibt es nur im kostenpflichtigen Apple Developer Program. Spotify öffnet das Anlegen von Playlists dagegen auch für kleine Projekte. Darum geht es hier nur in eine Richtung.</p>
+  <p class="muted small" data-t="Falls sich das ändert, kommt die Gegenrichtung dazu.">Falls sich das ändert, kommt die Gegenrichtung dazu.</p>
+</dialog>
+
+<!-- So exportierst du eine Playlist (Musik-App am Mac / iTunes am PC) -->
+<dialog id="howDlg" aria-labelledby="howTitle">
+  <div class="dlg-head"><h3 id="howTitle" data-t="Playlist aus der Musik-App exportieren">Playlist aus der Musik-App exportieren</h3>
+    <button type="button" class="close" data-close aria-label="Schließen"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></button></div>
+  <ol class="how">
+    <li><span class="how-num">1</span><div><b data-t="Playlist auswählen">Playlist auswählen</b><span class="muted" data-t="In der Musik-App am Mac (oder iTunes unter Windows) links die Playlist anklicken.">In der Musik-App am Mac (oder iTunes unter Windows) links die Playlist anklicken.</span></div>
+      <div class="how-art" aria-hidden="true"><span class="side"><i></i><i class="sel"></i><i></i></span><span class="lines"><i></i><i></i><i></i></span></div></li>
+    <li><span class="how-num">2</span><div><b data-t="Exportieren">Exportieren</b><span class="muted" data-t-html="howmenu">Menü <span class="kbd">Ablage</span> › <span class="kbd">Mediathek</span> › <span class="kbd">Playlist exportieren …</span></span></div>
+      <div class="how-art" aria-hidden="true"><span class="menu"><i></i><i></i><i class="sel"></i></span></div></li>
+    <li><span class="how-num">3</span><div><b data-t="Als XML sichern">Als XML sichern</b><span class="muted" data-t="Format „XML“ wählen (Text geht auch) und die Datei hier hineinziehen.">Format „XML“ wählen (Text geht auch) und die Datei hier hineinziehen.</span></div>
+      <div class="how-art" aria-hidden="true"><span class="file">XML</span></div></li>
+  </ol>
+  <p class="muted small" data-t="Am iPhone gibt es keinen Export – dort bitte den Link nehmen.">Am iPhone gibt es keinen Export – dort bitte den Link nehmen.</p>
+</dialog>
+
+<!-- Treffer auswählen -->
+<dialog id="pickDlg" class="pick-dlg" aria-labelledby="pickTitle">
+  <div class="dlg-head"><div><h3 id="pickTitle"></h3><div class="muted small" id="pickSub"></div></div>
+    <button type="button" class="close" data-close aria-label="Schließen"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></button></div>
+  <form id="pickSearch" class="linkrow small-row"><input id="pickQ" autocomplete="off" spellcheck="false" aria-label="Auf Spotify suchen">
+    <button type="submit" class="ghost" data-t="Suchen">Suchen</button></form>
+  <div class="pick-list" id="pickList" role="listbox"></div>
+  <div class="dlg-foot"><button type="button" class="ghost" id="pickSkip" data-t="Ohne diesen Titel">Ohne diesen Titel</button></div>
+</dialog>
+
+<!-- Fehler melden / Idee / Zugang: direkt an Web3Forms (wie im Vorleser) -->
+<dialog id="fbDlg" class="fb-dlg" aria-labelledby="fbTitle">
+  <form id="fbForm" novalidate>
+    <div class="dlg-head">
+      <div class="fb-headrow"><h3 id="fbTitle">Fehler melden</h3>
+        <div class="seg" id="fbKind" role="group" aria-label="Art"><span class="seg-pill" aria-hidden="true"></span>
+          <button type="button" data-kind="bug" class="on" data-t="Fehler">Fehler</button><button type="button" data-kind="idea" data-t="Idee">Idee</button><button type="button" data-kind="access" data-t="Zugang">Zugang</button></div></div>
+      <button type="button" class="close" data-close aria-label="Schließen"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="msg-wrap" id="fbBanner"><div><p class="msg warn" id="fbBannerText" role="alert"></p></div></div>
+    <label class="fb-label" for="fbMsg" id="fbMsgLabel" data-t="Deine Nachricht">Deine Nachricht</label>
+    <textarea id="fbMsg" rows="5" maxlength="4000" required></textarea>
+    <label class="fb-label" for="fbMail" id="fbMailLabel">Deine E-Mail (optional, nur wenn du eine Antwort möchtest)</label>
+    <input id="fbMail" type="email" autocomplete="email">
+    <input id="fbBot" type="checkbox" tabindex="-1" autocomplete="off" class="fb-bot" aria-hidden="true">
+    <label class="check fb-tech"><input id="fbTech" type="checkbox" checked> <span data-t="Technische Infos mitschicken">Technische Infos mitschicken</span></label>
+    <pre id="fbCtx" class="fb-ctx"></pre>
+    <p class="muted small fb-note" data-t-html="fbnote">Geht als E-Mail über Web3Forms an Simon. Dein Browser merkt sich nur, wann du zuletzt etwas geschickt hast (gegen Doppel-Senden). Details: <a href="/legal" target="_blank" rel="noopener">Datenschutz</a></p>
+    <div class="fb-foot">
+      <span id="fbStatus" role="status" aria-live="polite"></span>
+      <button type="button" class="ghost" data-close data-t="Abbrechen">Abbrechen</button>
+      <button type="submit" class="primary" id="fbSend" data-t="Senden">Senden</button>
+    </div>
+    <div class="fb-done" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4 4L19 7"/></svg><span data-t="Danke – ist angekommen!">Danke – ist angekommen!</span></div>
+  </form>
+</dialog>
+
+<div id="tip" class="tip" role="tooltip" hidden></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-logo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17V6l9-2v11"/><circle cx="6.5" cy="17" r="2.5"/><circle cx="15.5" cy="15" r="2.5"/></g></symbol>
+  <symbol id="i-spotify" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="currentColor" opacity=".18"/><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M7 9.5c3.5-1 7.2-.7 10 .9"/><path d="M7.6 12.6c2.9-.8 5.8-.5 8.2.8"/><path d="M8.3 15.5c2.2-.5 4.3-.3 6.1.6"/></g></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></g></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></g></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></g></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4 4L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-question" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M9.2 9a3 3 0 1 1 4.2 2.8c-.9.4-1.4 1.1-1.4 2.1v.6"/><path d="M12 18.5h.01"/></g></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></g></symbol>
+</svg>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+# Playlist-Transfer: kleiner Node-Server (ohne npm-Pakete), Caddy → playlist-web:8080 (handle_path /playlist-transfer/*).
+# Code liegt in ./app (deploy.sh kopiert ihn aus dem Klon), Schlüssel in ./config.env, Zähler in ./data.
+services:
+  web:
+    image: node:22-alpine
+    container_name: playlist-web
+    working_dir: /app
+    command: ["node", "server/server.mjs"]
+    user: "1000:1000"
+    env_file: ./config.env
+    environment:
+      PORT: "8080"
+      DATA_DIR: /data
+      NTFY_TOPIC_FILE: /run/ntfy-topic
+    volumes:
+      - ./app:/app:ro
+      - ./data:/data
+      - ${HOME}/goatcounter/ntfy-topic:/run/ntfy-topic:ro
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+    networks:
+      - ai-net
+
+networks:
+  ai-net:
+    external: true

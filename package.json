@@ -1,0 +1,11 @@
+{
+  "name": "playlist-transfer",
+  "private": true,
+  "type": "module",
+  "description": "Apple Music → Spotify: Playlist per Link oder Datei einlesen, abgleichen, als private Spotify-Playlist anlegen.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/server.mjs",
+    "test": "node --test tests/*.mjs"
+  }
+}
