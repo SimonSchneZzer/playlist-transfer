@@ -64,12 +64,6 @@ function initSeg(seg) {
   if (pill) { pill.style.transition = "none"; placePill(seg); requestAnimationFrame(() => requestAnimationFrame(() => (pill.style.transition = ""))); }
 }
 
-/** Schritte oben: Balken gleitet. */
-function step(n) {
-  document.querySelectorAll("#steps li").forEach((li) => li.classList.toggle("on", Number(li.dataset.step) <= n));
-  $("stepsFill").style.width = `${(n / 3) * 100}%`;
-}
-
 /** Ein ausgeblendeter Block erscheint (Animation über .reveal). */
 function reveal(el) { if (el.hidden) { el.hidden = false; } }
 
@@ -287,7 +281,7 @@ function render(anim) {
   renderCounts();
   const finished = S.res.every(Boolean);
   $("progress").classList.toggle("gone", finished);
-  if (finished) { reveal($("sendCard")); step(3); } else step(2);
+  if (finished) reveal($("sendCard"));
   setSeg($("filters"), $("filters").querySelector(`[data-f="${S.filter}"]`));
   if (S.done) showDone(S.done);
 }
@@ -320,7 +314,7 @@ async function runMatch() {
     }
     if (S === my) {
       progress(S.res.length, S.res.length);
-      setTimeout(() => { if (S === my) { $("progress").classList.add("gone"); reveal($("sendCard")); step(3); } }, reduce() ? 0 : 450);
+      setTimeout(() => { if (S === my) { $("progress").classList.add("gone"); reveal($("sendCard")); } }, reduce() ? 0 : 450);
     }
   } catch (e) {
     if (S !== my) return;
@@ -345,7 +339,7 @@ $("restart").onclick = () => {
   S = null; save();
   ["reviewCard", "sendCard", "doneBox", "missingBox"].forEach((id) => ($(id).hidden = true));
   $("sendRow").hidden = false; $("sendNote").hidden = false;
-  step(1); banner("");
+  banner("");
   $("linkInput").value = ""; $("fileInput").value = "";
   window.scrollTo({ top: 0, behavior: reduce() ? "auto" : "smooth" });
   setTimeout(() => $("linkInput").focus({ preventScroll: true }), 300);

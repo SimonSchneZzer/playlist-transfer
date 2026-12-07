@@ -230,7 +230,7 @@ export function applyI18n(root = document) {
   root.querySelectorAll("[data-t]").forEach((el) => { const v = EN[el.dataset.t]; if (v) el.textContent = v; });
   root.querySelectorAll("[data-t-html]").forEach((el) => { const v = EN_HTML[el.dataset.tHtml]; if (v) el.innerHTML = v; });
   root.querySelectorAll("[aria-label]").forEach((el) => { const v = EN[el.getAttribute("aria-label")]; if (v) el.setAttribute("aria-label", v); });
-  const extra = { "Schließen": "Close", "Quelle": "Source", "Filter": "Filter", "Art": "Type", "Schritte": "Steps",
+  const extra = { "Schließen": "Close", "Quelle": "Source", "Filter": "Filter", "Art": "Type",
     "Link zur Apple-Music-Playlist": "Link to the Apple Music playlist", "Auf Spotify suchen": "Search Spotify" };
   root.querySelectorAll("[aria-label]").forEach((el) => { const v = extra[el.getAttribute("aria-label")]; if (v) el.setAttribute("aria-label", v); });
   document.title = "Playlist Transfer · Apple Music → Spotify";

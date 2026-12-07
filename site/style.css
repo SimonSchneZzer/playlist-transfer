@@ -48,10 +48,6 @@ h1 .via svg path { stroke-dasharray: 160; stroke-dashoffset: 160; animation: dra
   letter-spacing: 0; cursor: pointer; transition: color .25s var(--ease), border-color .25s var(--ease), transform .35s var(--spring); }
 .why:hover { color: var(--ink); border-color: var(--ink2); transform: scale(1.06); }
 
-.steps { list-style: none; margin: clamp(20px, 4vh, 34px) 0 0; padding: 0; display: flex; gap: 8px; position: relative; max-width: 260px; height: 4px; }
-.steps li { flex: 1; }
-.steps-bar { position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 4px; background: var(--card2); overflow: hidden; }
-.steps-bar span { display: block; height: 100%; width: 33.34%; border-radius: 4px; background: linear-gradient(90deg, var(--apple), var(--spot)); transition: width .7s var(--spring); }
 
 /* Knöpfe */
 .icon-btn { width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink2); display: grid; place-items: center;
