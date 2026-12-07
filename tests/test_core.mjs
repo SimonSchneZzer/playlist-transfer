@@ -58,6 +58,16 @@ test("Abgleich: richtige Aufnahme sicher, falsche nicht", () => {
   assert.equal(decide(src, [c({ name: "Here Comes the Sun", artists: ["The Beatles"], album: "1", durationMs: 240000 })]).status, "review");
 });
 
+test("Abgleich: anderes Album + andere Länge = prüfen", () => {
+  // echter Fall 12/2026: gleicher Chor, anderes Album, 4 s kürzer → vermutlich Neueinspielung
+  const s = { title: "Carol of the Bells", artist: "The London Fox Children's Choir", artists: ["The London Fox Children's Choir"], album: "Christmas Holiday Songs for Kids", durationMs: 101000 };
+  const other = c({ name: "Carol of the Bells", artists: ["The London Fox Children's Choir", "Ingrid DuMosch"], album: "Christmas For Kids", durationMs: 97000 });
+  assert.equal(decide(s, [other]).status, "review");
+  // gleiche Aufnahme auf einer Sammlung (1 s Rundung) bleibt sicher
+  const comp = c({ name: "Carol of the Bells", artists: ["The London Fox Children's Choir"], album: "Best of Christmas", durationMs: 101900 });
+  assert.equal(decide(s, [comp]).status, "sure");
+});
+
 test("Abgleich: feat. im Titel vs. in den Künstlern", () => {
   const s = { title: "Movin' To The Sun", artist: "HUGEL, Imael Angel & Ultra Naté", artists: ["HUGEL", "Imael Angel", "Ultra Naté"], album: "Movin' To The Sun", durationMs: 160000 };
   const cand = c({ name: "Movin' To The Sun (feat. Ultra Naté)", artists: ["HUGEL", "Imael Angel"], album: "Movin' To The Sun", durationMs: 161000 });

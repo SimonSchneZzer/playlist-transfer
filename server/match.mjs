@@ -79,6 +79,9 @@ export function score(src, cand) {
   let sc = 0.45 * title + 0.3 * artist + 0.15 * dur + 0.1 * album;
   if (s.tags.join() !== c.tags.join()) sc -= 0.25;   // andere Fassung (Live, Remix …)
   if (mainHit < 0.6) sc = Math.min(sc, 0.6);          // falscher Künstler wird nie „sicher“
+  // anderes Album UND spürbar andere Länge → wahrscheinlich andere Aufnahme (Neueinspielung) → prüfen lassen
+  if (src.album && album < 0.9 && src.durationMs && cand.durationMs
+      && Math.abs(src.durationMs - cand.durationMs) > 3000) sc = Math.min(sc, SURE - 0.01);
   if (typeof src.explicit === "boolean" && typeof cand.explicit === "boolean" && src.explicit === cand.explicit) sc += 0.02;
   return Math.max(0, Math.min(1, Math.round(sc * 1000) / 1000));
 }
