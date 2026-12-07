@@ -6,8 +6,8 @@
   --ink: #F5F5F7; --ink2: #C7C7CF; --muted: #8C8C96; --idle: #4A4A52;
   --apple: #FF2D6F; --apple-soft: #FF6A97; --spot: #1ED760; --spot-soft: #6CF59D; --on-spot: #021A0B; --on-apple: #1F0009;
   --warn: #FFD43B; --bad: #FF4D5E;
-  --glow-a: 0 0 18px color-mix(in srgb, var(--apple) 55%, transparent), 0 0 46px color-mix(in srgb, var(--apple) 25%, transparent);
-  --glow-s: 0 0 18px color-mix(in srgb, var(--spot) 50%, transparent), 0 0 46px color-mix(in srgb, var(--spot) 22%, transparent);
+  --glow-a: 0 0 2px color-mix(in srgb, var(--apple) 60%, transparent), 0 0 34px color-mix(in srgb, var(--apple) 28%, transparent);
+  --glow-s: 0 0 2px color-mix(in srgb, var(--spot) 55%, transparent), 0 0 34px color-mix(in srgb, var(--spot) 24%, transparent);
   --ease: cubic-bezier(.2, .7, .2, 1); --spring: cubic-bezier(.34, 1.36, .64, 1);
   --font: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
   color-scheme: dark;
@@ -369,7 +369,7 @@ h3 { font-size: clamp(22px, 3.2vw, 28px); font-weight: 800; letter-spacing: -.03
 .reveal:not([hidden]) { animation: rise .6s var(--spring) both; }
 
 @keyframes auraIn { from { opacity: 0; transform: scale(.8); } }
-@keyframes wordIn { from { opacity: 0; transform: translateY(24px); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes wordIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes rowIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes popIn { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
