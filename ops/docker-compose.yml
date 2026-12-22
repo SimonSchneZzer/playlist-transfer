@@ -12,10 +12,12 @@ services:
       PORT: "8080"
       DATA_DIR: /data
       NTFY_TOPIC_FILE: /run/ntfy-topic
+      VEGA_PUSH_TOKEN_FILE: /run/vega-push-token
     volumes:
       - ./app:/app:ro
       - ./data:/data
       - ${HOME}/goatcounter/ntfy-topic:/run/ntfy-topic:ro
+      - ${HOME}/vega/data/push-token:/run/vega-push-token:ro
     restart: unless-stopped
     read_only: true
     security_opt: ["no-new-privileges:true"]
