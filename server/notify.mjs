@@ -4,7 +4,7 @@
 // Das Topic liegt nur auf dem Server (~/goatcounter/ntfy-topic, read-only in den Container gemountet) – nie im Browser-Code.
 import { readFileSync } from "node:fs";
 
-const PROJECT = { name: "Playlist-Transfer", tag: "musical_note", click: "http://192.168.8.50/dashboard/#/playlist" };
+const PROJECT = { name: "Playlist-Transfer", tag: "musical_note", click: "https://simon.schnetzer.at/playlist-transfer/" };
 const KINDS = {
   fehler: ["Fehler", "x", 4], warnung: ["Warnung", "warning", 4], hinweis: ["Hinweis", "information_source", 3],
   ok: ["Wieder ok", "white_check_mark", 2], live: ["Live", "rocket", 2], bericht: ["Bericht", "memo", 2],
